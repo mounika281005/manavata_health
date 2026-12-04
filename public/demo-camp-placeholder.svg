@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-labelledby="title desc">
+  <title id="title">DEMO camp image placeholder</title>
+  <desc id="desc">A clearly labelled illustration used in synthetic demo camp records.</desc>
+  <defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#eaf5ed"/><stop offset="1" stop-color="#cce4d3"/></linearGradient></defs>
+  <rect width="960" height="600" rx="32" fill="url(#bg)"/>
+  <circle cx="480" cy="230" r="102" fill="#fff" opacity=".85"/>
+  <path d="M480 160v140M410 230h140" stroke="#198754" stroke-width="30" stroke-linecap="round"/>
+  <rect x="260" y="370" width="440" height="92" rx="20" fill="#145c38"/>
+  <text x="480" y="429" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="42" font-weight="700" letter-spacing="8">DEMO</text>
+  <text x="480" y="520" text-anchor="middle" fill="#38684c" font-family="Arial,sans-serif" font-size="22">Synthetic camp photograph placeholder</text>
+</svg>
