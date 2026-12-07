@@ -65,41 +65,54 @@ enum NotificationChannel {
   sms
 }
 
+enum HealthCentreVerificationStatus {
+  source_supplied
+  needs_review
+  verified
+}
+
+enum HealthCentreImportStatus {
+  previewed
+  imported
+  failed
+}
+
 model User {
-  id                       String                     @id @default(cuid())
-  email                    String                     @unique
-  normalizedEmail          String                     @unique
+  id                       String                       @id @default(cuid())
+  email                    String                       @unique
+  normalizedEmail          String                       @unique
   name                     String
   passwordHash             String
   phone                    String?
-  isActive                 Boolean                    @default(true)
+  isActive                 Boolean                      @default(true)
   emailVerifiedAt          DateTime?
   lastLoginAt              DateTime?
-  failedLoginCount         Int                        @default(0)
+  failedLoginCount         Int                          @default(0)
   lockedUntil              DateTime?
-  createdAt                DateTime                   @default(now())
-  updatedAt                DateTime                   @updatedAt
+  createdAt                DateTime                     @default(now())
+  updatedAt                DateTime                     @updatedAt
   roles                    UserRole[]
   sessions                 UserSession[]
   passwordResetTokens      PasswordResetToken[]
-  createdCamps             MedicalCamp[]              @relation("CampCreator")
-  createdPatients          Patient[]                  @relation("PatientCreator")
-  submittedReports         CampReport[]               @relation("ReportSubmitter")
-  reviewedReports          CampReport[]               @relation("ReportReviewer")
+  createdCamps             MedicalCamp[]                @relation("CampCreator")
+  createdPatients          Patient[]                    @relation("PatientCreator")
+  submittedReports         CampReport[]                 @relation("ReportSubmitter")
+  reviewedReports          CampReport[]                 @relation("ReportReviewer")
   attendance               Attendance[]
-  correctionRequests       AttendanceCorrection[]     @relation("CorrectionRequester")
-  reviewedCorrections      AttendanceCorrection[]     @relation("CorrectionReviewer")
+  correctionRequests       AttendanceCorrection[]       @relation("CorrectionRequester")
+  reviewedCorrections      AttendanceCorrection[]       @relation("CorrectionReviewer")
   notifications            Notification[]
   auditEntries             AuditLog[]
-  createdEvents            CalendarEvent[]            @relation("EventCreator")
-  assignedTasks            Task[]                     @relation("TaskAssignee")
-  createdTasks             Task[]                     @relation("TaskCreator")
-  createdChecklistItems    CampChecklistItem[]        @relation("ChecklistCreator")
-  assignedChecklist        CampChecklistItem[]        @relation("ChecklistAssignee")
+  createdEvents            CalendarEvent[]              @relation("EventCreator")
+  assignedTasks            Task[]                       @relation("TaskAssignee")
+  createdTasks             Task[]                       @relation("TaskCreator")
+  createdChecklistItems    CampChecklistItem[]          @relation("ChecklistCreator")
+  assignedChecklist        CampChecklistItem[]          @relation("ChecklistAssignee")
   importJobs               ImportJob[]
   patientCorrections       PatientCorrectionRequest[]
   files                    FileAsset[]
-  villageCoordinateChanges VillageCoordinateAudit[]   @relation("CoordinateChanger")
+  villageCoordinateChanges VillageCoordinateAudit[]     @relation("CoordinateChanger")
+  healthCentreImports      HealthCentreWorkbookImport[]
 
   @@index([isActive, createdAt])
 }
@@ -182,23 +195,118 @@ model PasswordResetToken {
 }
 
 model HealthCentre {
-  id             String        @id @default(cuid())
-  code           String?       @unique
-  name           String
-  normalizedName String        @unique
-  address        String?
-  district       String?
-  mandal         String?
-  state          String?
-  country        String        @default("India")
-  phone          String?
-  isActive       Boolean       @default(true)
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
-  villages       Village[]
-  camps          MedicalCamp[]
+  id                         String                         @id @default(cuid())
+  code                       String?                        @unique
+  name                       String
+  normalizedName             String                         @unique
+  address                    String?
+  district                   String?
+  mandal                     String?
+  state                      String?
+  country                    String                         @default("India")
+  nameTelugu                 String?
+  villageName                String?
+  villageTelugu              String?
+  phone                      String?
+  latitude                   Float?
+  longitude                  Float?
+  googleMapsUrl              String?
+  locationVerificationStatus VerificationStatus             @default(needs_verification)
+  verificationStatus         HealthCentreVerificationStatus @default(needs_review)
+  sourceWorkbook             String?
+  sourceSheet                String?
+  sourceDescription          String?
+  notes                      String?
+  villageId                  String?
+  isActive                   Boolean                        @default(true)
+  createdAt                  DateTime                       @default(now())
+  updatedAt                  DateTime                       @updatedAt
+  villages                   Village[]
+  camps                      MedicalCamp[]
+  schedules                  HealthCentreSchedule[]
+  sourceRows                 HealthCentreSourceRow[]
+  primaryVillage             Village?                       @relation("CentrePrimaryVillage", fields: [villageId], references: [id], onDelete: SetNull)
 
   @@index([district, mandal])
+}
+
+model HealthCentreSchedule {
+  id                 String                         @id @default(cuid())
+  healthCentreId     String
+  scheduleKey        String
+  serialNumber       Int?
+  weekNumber         Int
+  weekdayNumber      Int
+  weekday            String
+  startMinuteOfDay   Int
+  endMinuteOfDay     Int
+  timezone           String                         @default("Asia/Kolkata")
+  originalWeekText   String?
+  originalDayText    String?
+  originalCentreName String
+  originalMandal     String?
+  originalTimeText   String
+  originalStartTime  String?
+  originalEndTime    String?
+  sourceWorkbook     String?
+  sourceSheet        String?
+  sourceRowNumber    Int?
+  verificationStatus HealthCentreVerificationStatus @default(source_supplied)
+  notes              String?
+  isActive           Boolean                        @default(true)
+  createdAt          DateTime                       @default(now())
+  updatedAt          DateTime                       @updatedAt
+  healthCentre       HealthCentre                   @relation(fields: [healthCentreId], references: [id], onDelete: Cascade)
+  sourceRows         HealthCentreSourceRow[]
+
+  @@unique([healthCentreId, scheduleKey])
+  @@index([weekNumber, weekdayNumber, isActive])
+  @@index([healthCentreId, isActive])
+}
+
+model HealthCentreWorkbookImport {
+  id                   String                   @id @default(cuid())
+  filename             String
+  sha256               String?
+  status               HealthCentreImportStatus @default(previewed)
+  englishRowCount      Int                      @default(0)
+  teluguRowCount       Int                      @default(0)
+  differenceCount      Int                      @default(0)
+  duplicateReviewCount Int                      @default(0)
+  importedById         String?
+  createdAt            DateTime                 @default(now())
+  completedAt          DateTime?
+  importedBy           User?                    @relation(fields: [importedById], references: [id], onDelete: SetNull)
+  rows                 HealthCentreSourceRow[]
+
+  @@index([status, createdAt])
+}
+
+model HealthCentreSourceRow {
+  id               String                     @id @default(cuid())
+  importId         String
+  sheetName        String
+  rowNumber        Int
+  serialNumberText String?
+  weekText         String?
+  centreName       String?
+  mandal           String?
+  dayText          String?
+  startTimeText    String?
+  endTimeText      String?
+  fullTimeText     String?
+  rawValues        Json
+  differenceFlags  Json?
+  reviewStatus     String                     @default("pending")
+  resolvedCentreId String?
+  scheduleId       String?
+  createdAt        DateTime                   @default(now())
+  import           HealthCentreWorkbookImport @relation(fields: [importId], references: [id], onDelete: Cascade)
+  resolvedCentre   HealthCentre?              @relation(fields: [resolvedCentreId], references: [id], onDelete: SetNull)
+  schedule         HealthCentreSchedule?      @relation(fields: [scheduleId], references: [id], onDelete: SetNull)
+
+  @@unique([importId, sheetName, rowNumber])
+  @@index([resolvedCentreId, reviewStatus])
 }
 
 model Village {
@@ -220,6 +328,7 @@ model Village {
   createdAt          DateTime                 @default(now())
   updatedAt          DateTime                 @updatedAt
   healthCentre       HealthCentre?            @relation(fields: [healthCentreId], references: [id], onDelete: SetNull)
+  primaryCentres     HealthCentre[]           @relation("CentrePrimaryVillage")
   aliases            VillageAlias[]
   nameKeys           VillageNameKey[]
   camps              MedicalCamp[]

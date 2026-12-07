@@ -1,18 +1,18 @@
 # Manavata Health implementation status
 
-This checklist is based on the master prompt dated 3 December 2026. “Implemented” means working in the current frontend/demo layer; it does not imply a production API or database. No backend, database, authentication provider, or existing operational dataset was present during inspection.
+This checklist is based on the master prompt dated 3 December 2026. “Implemented” means working in the frontend and local API code; it does not imply a live database connection. The project has Prisma/PostgreSQL schema and server API routes, but this workspace has no `.env`/`DATABASE_URL` and no production database was available.
 
 ## Phase summary
 
 | Phase | Status | Current evidence | Remaining |
 |---|---|---|---|
 | 1. Foundation | Partial | Existing Next.js/React/TypeScript app; Prisma 7/PostgreSQL schema, initial migration and non-destructive seed; server Prisma client; `.env.example`; setup/security docs | Apply migration and seed to a provisioned PostgreSQL; finish backend modules, API docs and deployment config |
-| 2. Master data | Partial | Doctor and volunteer views; persisted health-centre list/create/detail APIs; 45 approved village names; persisted village list/create/update APIs with server permissions and alias-safe duplicate checks | Health-centre edit/archive and other master APIs, assistant master, user management and configurable settings |
+| 2. Master data | Partial | Doctor and volunteer views; health-centre list/create/edit/detail and schedule APIs; 68 English source schedules and 46 retained Telugu source rows; 45 approved village names and separate village APIs | Apply additive migration after a verified database backup; reconcile Telugu rows; assistant master, user management and configurable settings |
 | 3. Medical camps | Partial | Camp create/list/detail/edit, daily camp entry, calendar and demo attachments | Full status lifecycle, assignments/availability conflicts, archive, durable file storage and history |
 | 4. Patient management | Partial | Patient list/profile/registration, visits, case sheets, protected UI access, CSV/XLSX import/export | Patient portal, server authorization and persistence, full identifiers/address/consent workflow, identity audit |
 | 5. Daily reports | Partial | Daily report submission/list/detail and demo scenarios | Draft/submit/review/approve workflow, durable uploads, notifications and server transactions |
 | 6. Attendance | Partial | Manual/QR check-in, check-out, corrections/history in demo adapter | Authenticated server persistence, assignments, correction approval and reporting |
-| 7. Import/export | Partial | Browser CSV/XLSX parser, mapping, validation, duplicate review, local demo history and CSV/XLSX downloads | `.xls`, server-side batched transactions, persisted jobs, authorized PDF/other exports |
+| 7. Import/export | Partial | Browser CSV/XLSX parser reads all workbook sheets; Health Centres import preview retains raw rows and review flags, records history and audits admin imports; CSV/XLSX downloads | `.xls`, database-backed import verification and authorized PDF/other exports |
 | 8. Analytics | Partial | Dashboard charts and filters over API-shaped responses; demo records labeled | Complete live aggregate queries and all requested metrics/filters |
 | 9. Additional features | Partial | Global search over approved masters; some attendance/location audit history | Notifications, task centre, completion checklist, data-quality centre, backup management, OCR |
 | 10. Finalization | Partial | Prisma schema validation, typecheck, production build and six focused location-master tests pass | Database-backed integration/E2E suites, PWA/offline behavior, responsive QA, security and deployment review |
@@ -66,8 +66,9 @@ This checklist is based on the master prompt dated 3 December 2026. “Implement
 
 - [x] Approved 45-location master; Sandredu display name with Gandredu alias; provisional pins remain unverified; no fabricated coordinates.
 - [x] Persisted village list/create/update APIs with global normalized-name/alias reservation, coordinate validation, health-centre linkage, verified-coordinate confirmation, coordinate-change audit and general audit entries.
-- [x] Add persistent health-centre list/create/detail APIs and separate health-centre records from the village master.
-- [ ] Apply initial migration and seed in PostgreSQL; connect camp and other programme modules to the location ID.
+- [x] Health Centres responsive directory/detail/schedule pages, English 68-row schedule source, 46-row Telugu source review, filters, export and import preview/history.
+- [x] Server-side centre/schedule create/edit/status APIs with role checks, duplicate review, validation and audit records; health centres remain separate from villages.
+- [ ] Apply the additive health-centres migration and source seed after backing up production data; connect camps and other programme modules to the location ID.
 - [x] Village search/profile/filters/management, map markers, Google Maps links and camp coverage statistics.
 - [x] Doctor and volunteer screens; demo samples use the approved doctor names and synthetic volunteer identities.
 - [ ] Dedicated assistant master and linked assistants; currently assistants are camp attendee entries only.
@@ -98,7 +99,8 @@ This checklist is based on the master prompt dated 3 December 2026. “Implement
 ### Data model and quality assurance
 
 - [x] Normalized relational schema for users/roles/permissions/sessions, patients/identifiers/visits/case sheets, camps/assignments, doctors/assistants/volunteers, villages/health centres, reports, attendance/corrections, files, notifications, calendar, import jobs, audits and settings.
-- [x] Current verification: Prisma schema validate/generate, `npm run typecheck`, `npm run build`, and eight focused tests for password hashing/session token helpers, all 45 village names, name/alias uniqueness, supplied provisional pins, coordinate validation, duplicate handling and CSV round-tripping. Earlier demo/import smoke checks are documented above.
+- [x] Current verification: Prisma schema validate/generate and TypeScript typecheck. Added schedule tests for all 68 English rows, 43 source names, repeat visits, time formatting, source-only Telugu records and duplicate-name review.
+- [ ] Run the test suite and production build in an environment that permits esbuild worker processes; database-backed schedule/admin persistence remains untested because no database connection is configured.
 - [ ] Add database-backed unit/integration and E2E test suites for authentication, permissions, CRUD, reporting, attendance, import, exports and transactions.
 - [ ] Run responsive and browser-console QA at 1440, 1024, 768, 390 and 360 pixels.
 - [ ] Test Admin/Volunteer/Patient end-to-end workflows against an authenticated persistent backend.
@@ -108,6 +110,7 @@ This checklist is based on the master prompt dated 3 December 2026. “Implement
 - Frontend shell/routes: `src/app`, `src/components/app-shell.tsx`, `src/components/screens.tsx`.
 - Database/auth foundation: `prisma/schema.prisma`, `prisma/migrations/`, `prisma/seed.ts`, `src/lib/prisma.ts`, `src/lib/auth.ts`, `src/app/api/auth/`, `src/app/api/session/`.
 - Persisted location and health-centre APIs: `src/app/api/villages/`, `src/app/api/health-centres/`, `src/lib/health-centres.ts`.
+- Health-centre source schedules and workbook notes: `src/data/health-centre-schedules-2026.ts`, `src/data/reference/`, `docs/health-centres.md`.
 - Existing API contract adapter: `src/services/api/health-service.ts`.
 - Demo-only data/service/store: `src/services/demo/`.
 - Village master/map: `src/data/villages.ts`, `src/components/villages.tsx`, `src/components/location-map.tsx`.

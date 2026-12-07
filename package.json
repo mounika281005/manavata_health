@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "prisma generate && tsc --noEmit",
-    "test": "prisma generate && tsx --test tests/location-master.test.ts tests/auth.test.ts",
+    "test": "prisma generate && tsx --test tests/location-master.test.ts tests/health-centres.test.ts tests/auth.test.ts",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",

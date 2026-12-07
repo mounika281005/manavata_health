@@ -22,9 +22,9 @@ npm run db:migrate
 npm run db:seed
 ```
 
-The first administrator is created only if both initial-admin credentials are supplied. Use a unique password with at least 14 characters, then remove the bootstrap password from the deployment environment. The seed creates role and permission definitions and the approved village master. It does not create fake patients, camps or attendance. Re-running it does not overwrite existing village edits or reset an existing admin password.
+The first administrator is created only if both initial-admin credentials are supplied. Use a unique password with at least 14 characters, then remove the bootstrap password from the deployment environment. The seed creates role and permission definitions, the approved village master and source-backed 2026 Health Centres schedules. It does not create fake patients, camps or attendance. Re-running it does not overwrite existing village edits or reset an existing admin password.
 
-To enable the local Next.js authentication and village APIs, set `NEXT_PUBLIC_MANAVATA_API_ENABLED=true`, restart the development server and sign in at `/login`. The migration has been generated and validated in this workspace, but has not been applied to a PostgreSQL instance. A real database is required before sign-in or the live village API can operate.
+To enable the local Next.js authentication, village and Health Centres APIs, set `NEXT_PUBLIC_MANAVATA_API_ENABLED=true`, restart the development server and sign in at `/login`. Migrations have been generated and validated in this workspace but have not been applied to PostgreSQL. Back up a real database before applying a migration. A database is required before sign-in or live administration can operate.
 
 ```powershell
 npm run db:generate
@@ -39,12 +39,13 @@ npm run build
 - Session sign-in and sign-out API routes, scrypt password verification, opaque hashed session tokens, HTTP-only cookies, session expiry, origin checks, failed-login tracking and a temporary lockout.
 - Seeded Admin, Volunteer and Patient roles with permission records. Protected session and village routes enforce permissions on the server.
 - Persisted location master read/create/update routes with normalized canonical-name and alias uniqueness, health-centre association, latitude/longitude validation, explicit verification checks, coordinate change notes and audit records.
+- Health Centres directory, detail pages, English schedule search/filters, responsive weekday/week schedule, map view, Excel export, authorized centre/schedule editing and workbook import preview/history. The supplied workbook's 68 English schedules and 46 Telugu source rows are preserved separately; Telugu records are unpaired pending human review. See [health-centres.md](docs/health-centres.md).
 - The migration adds PostgreSQL checks for coordinate pairs, latitude/longitude bounds and verified locations requiring coordinates.
 - A first focused test suite covers the 45-name master, duplicate detection, provisional pins, coordinate rules and CSV round-tripping.
 
 ## Current integration limits
 
-This is an incremental implementation, not yet a completed production deployment. No PostgreSQL server or credentials were available, so the migration and seed have not been run against a live database. Live API routes currently cover authentication/session and the village location master. Camp, health-centre, patient, case-sheet, report, attendance and import screens still need their corresponding persistent API routes; their existing demo workflows remain available. User administration, password recovery delivery, full file storage, PWA/offline sync, backup/restore and the remaining end-to-end tests are also outstanding. See [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) for the requirement-by-requirement checklist.
+This is an incremental implementation, not yet a completed production deployment. No PostgreSQL server or credentials were available, so migrations and seed have not been run against a live database. Camp, patient, case-sheet, report, attendance and other programme records still need persistent APIs. User administration, password recovery delivery, full file storage, PWA/offline sync, backup/restore and database-backed end-to-end tests are also outstanding. See [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) for the requirement-by-requirement checklist.
 
 ## Existing API adapter
 

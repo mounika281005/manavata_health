@@ -66,20 +66,28 @@ async function unzipTextFiles(buffer: ArrayBuffer): Promise<Map<string, string>>
   return files;
 }
 
-function workbookSheetPath(files: Map<string, string>): string {
+function normalizeWorksheetPath(target: string): string {
+  const initial = target.startsWith("/") ? target.slice(1).split("/") : (target.startsWith("xl/") ? target : `xl/${target}`).split("/");
+  const segments: string[] = [];
+  for (const segment of initial) {
+    if (segment === "..") segments.pop();
+    else if (segment && segment !== ".") segments.push(segment);
+  }
+  return segments.join("/");
+}
+
+function workbookSheets(files: Map<string, string>): Array<{ name: string; path: string }> {
   const workbook = files.get("xl/workbook.xml");
   const relationships = files.get("xl/_rels/workbook.xml.rels");
-  if (!workbook || !relationships) return "xl/worksheets/sheet1.xml";
+  if (!workbook || !relationships) return [{ name: "Sheet1", path: "xl/worksheets/sheet1.xml" }];
   const workbookXml = new DOMParser().parseFromString(workbook, "application/xml");
-  const relationId = workbookXml.getElementsByTagName("sheet")[0]?.getAttribute("r:id");
-  if (!relationId) return "xl/worksheets/sheet1.xml";
   const relationXml = new DOMParser().parseFromString(relationships, "application/xml");
-  const relation = Array.from(relationXml.getElementsByTagName("Relationship")).find((item) => item.getAttribute("Id") === relationId);
-  const target = relation?.getAttribute("Target");
-  if (!target) return "xl/worksheets/sheet1.xml";
-  if (target.startsWith("/")) return target.slice(1);
-  if (target.startsWith("xl/")) return target;
-  return `xl/${target.replace(/^\.\//, "")}`;
+  const relationshipsById = new Map(Array.from(relationXml.getElementsByTagName("Relationship")).map((item) => [item.getAttribute("Id") ?? "", item.getAttribute("Target") ?? ""]));
+  return Array.from(workbookXml.getElementsByTagName("sheet")).flatMap((sheet) => {
+    const relationId = sheet.getAttribute("r:id") ?? sheet.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id");
+    const target = relationId ? relationshipsById.get(relationId) : "";
+    return target ? [{ name: sheet.getAttribute("name") ?? `Sheet ${sheet.getAttribute("sheetId") ?? ""}`, path: normalizeWorksheetPath(target) }] : [];
+  });
 }
 
 function sheetRows(xml: string, sharedStrings: string[]): string[][] {
@@ -98,13 +106,13 @@ function sheetRows(xml: string, sharedStrings: string[]): string[][] {
   });
 }
 
-export async function readSpreadsheet(file: File): Promise<string[][]> {
+export async function readSpreadsheetWorkbook(file: File): Promise<Array<{ name: string; rows: string[][] }>> {
   if (file.size > 10 * 1024 * 1024) throw new Error("Choose a file smaller than 10 MB.");
   const lower = file.name.toLocaleLowerCase();
   if (lower.endsWith(".csv")) {
     const text = await file.text();
     if (text.includes("\0")) throw new Error("This file is not readable CSV text.");
-    return parseCsv(text);
+    return [{ name: file.name.replace(/\.csv$/i, ""), rows: parseCsv(text) }];
   }
   if (!lower.endsWith(".xlsx")) throw new Error("Choose a .csv or .xlsx file.");
   const workbook = await file.arrayBuffer();
@@ -112,11 +120,19 @@ export async function readSpreadsheet(file: File): Promise<string[][]> {
   const files = await unzipTextFiles(workbook);
   const stringsXml = files.get("xl/sharedStrings.xml");
   const sharedStrings = stringsXml ? Array.from(new DOMParser().parseFromString(stringsXml, "application/xml").getElementsByTagName("si")).map(xmlText) : [];
-  const sheetXml = files.get(workbookSheetPath(files));
-  if (!sheetXml) throw new Error("The Excel workbook has no readable first worksheet.");
-  const rows = sheetRows(sheetXml, sharedStrings);
-  if (!rows.length) throw new Error("The first worksheet is empty.");
-  return rows;
+  const sheets = workbookSheets(files).map(({ name, path }) => {
+    const sheetXml = files.get(path);
+    if (!sheetXml) throw new Error(`Worksheet “${name}” could not be read from this file.`);
+    return { name, rows: sheetRows(sheetXml, sharedStrings) };
+  });
+  if (!sheets.length) throw new Error("The Excel workbook has no readable worksheets.");
+  return sheets;
+}
+
+export async function readSpreadsheet(file: File): Promise<string[][]> {
+  const sheets = await readSpreadsheetWorkbook(file);
+  if (!sheets[0]?.rows.length) throw new Error("The spreadsheet is empty.");
+  return sheets[0].rows;
 }
 
 function xmlEscape(value: unknown): string {

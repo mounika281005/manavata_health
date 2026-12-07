@@ -9,6 +9,7 @@ import { VillageProfilePage, VillagesPage } from "@/components/villages";
 import { DemoRecordsPage } from "@/components/demo-records";
 import { PatientImportPage } from "@/components/patient-import";
 import { LoginPage } from "@/components/auth";
+import { HealthCentreScheduleDetail, HealthCentresSchedulePage } from "@/components/health-centres-schedule";
 
 export function ScreenRouter() {
   const pathname = usePathname();
@@ -20,7 +21,7 @@ export function ScreenRouter() {
   if (section === "daily-camps") return <DailyMedicalCampsPage />;
   if (section === "gallery") return <GalleryPage />;
   if (section === "camps") return recordId && recordId !== "new" ? <CampDetail id={recordId} /> : <CampsPage />;
-  if (section === "health-centres") return recordId ? <CentreDetail id={recordId} /> : <HealthCentresPage />;
+  if (section === "health-centres") return recordId ? <HealthCentreScheduleDetail id={recordId} /> : <HealthCentresSchedulePage />;
   if (section === "patients" && recordId === "import") return <PatientImportPage />;
   if (section === "patients") return recordId && recordId !== "new" ? <PatientDetail id={recordId} /> : <PatientsPage />;
   if (section === "case-sheets") return <CaseSheetsPage />;

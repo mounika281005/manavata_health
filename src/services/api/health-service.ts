@@ -1,6 +1,8 @@
 import type { ApiResult, AttendanceAuditEntry, AttendanceRecord, Camp, CampReport, DailyReport, DataSource, Doctor, HealthCentre, Patient, PatientImportHistory, PatientVisit, SavedDailyCampEntry, Village, Volunteer } from "@/types/domain";
 import { getStoredDemoModeEnabled } from "@/services/demo/demo-mode";
 import { handleDemoFile, handleDemoRequest } from "@/services/demo/demo-service";
+import type { HealthCentreView } from "@/services/health-centres/health-centre-schedule-service";
+import type { ParsedScheduleSourceRow } from "@/services/health-centres/health-centre-import-service";
 
 const baseUrl = () => process.env.NEXT_PUBLIC_MANAVATA_API_URL?.trim().replace(/\/$/, "") ?? "";
 
@@ -70,8 +72,14 @@ export const healthApi = {
   updateCamp: (id: string, form: FormData) => requestApi<Camp>(`/api/camps/${encodeURIComponent(id)}`, { method: "PUT", body: form }),
   deleteCamp: (id: string) => requestApi<void>(`/api/camps/${encodeURIComponent(id)}`, { method: "DELETE" }),
   centres: () => requestApi<ApiResult<HealthCentre[]>>("/api/health-centres"),
-  createHealthCentre: (record: { name: string; code?: string | null; address?: string | null; district?: string | null; mandal?: string | null; state?: string | null; country?: string; phone?: string | null }) => requestApi<HealthCentre>("/api/health-centres", json("POST", record)),
+  publicHealthCentres: () => requestApi<ApiResult<HealthCentreView[]>>("/api/health-centres/public"),
+  createHealthCentre: (record: Record<string, unknown>) => requestApi<HealthCentre>("/api/health-centres", json("POST", record)),
+  updateHealthCentre: (id: string, record: Record<string, unknown>) => requestApi<HealthCentreView>(`/api/health-centres/${encodeURIComponent(id)}`, json("PATCH", record)),
   centre: (id: string) => requestApi<HealthCentre>(`/api/health-centres/${encodeURIComponent(id)}`),
+  createCentreSchedule: (id: string, record: Record<string, unknown>) => requestApi<unknown>(`/api/health-centres/${encodeURIComponent(id)}/schedules`, json("POST", record)),
+  updateCentreSchedule: (id: string, scheduleId: string, record: Record<string, unknown>) => requestApi<unknown>(`/api/health-centres/${encodeURIComponent(id)}/schedules/${encodeURIComponent(scheduleId)}`, json("PATCH", record)),
+  createHealthCentreImport: (payload: { filename: string; sha256?: string; rows: ParsedScheduleSourceRow[] }) => requestApi<{ id: string; filename: string; rowCount: number; differenceCount: number; possibleDuplicateCount: number }>("/api/health-centres/imports", json("POST", payload)),
+  healthCentreImportHistory: () => requestApi<ApiResult<Array<{ id: string; filename: string; status: string; englishRowCount: number; teluguRowCount: number; differenceCount: number; duplicateReviewCount: number; createdAt: string; completedAt: string | null }>>>("/api/health-centres/imports"),
   patchCamp: (id: string, camp: Partial<Camp>) => requestApi<Camp>(`/api/camps/${encodeURIComponent(id)}`, json("PATCH", camp)),
   patients: (search?: string) => requestApi<ApiResult<Patient[]>>(`/api/patients${query({ search })}`),
   patient: (id: string) => requestApi<Patient>(`/api/patients/${encodeURIComponent(id)}`),

@@ -42,8 +42,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [sessionState, setSessionState] = useState<"checking" | "ready" | "authenticated">("ready");
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");
+  const publicCentrePage = pathname === "/health-centres" || pathname.startsWith("/health-centres/");
   useEffect(() => {
-    if (pathname === "/login" || demoMode.enabled || !isBackendConfigured()) {
+    if (pathname === "/login" || publicCentrePage || demoMode.enabled || !isBackendConfigured()) {
       setSessionState("ready");
       return;
     }
@@ -55,7 +56,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       if (active) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
     });
     return () => { active = false; };
-  }, [demoMode.enabled, pathname, router]);
+  }, [demoMode.enabled, pathname, publicCentrePage, router]);
   const signOut = async () => {
     if (signingOut) return;
     setSigningOut(true);
@@ -87,7 +88,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     else groups[groups.length - 1].items.push(item);
   });
 
-  if (pathname !== "/login" && !demoMode.enabled && isBackendConfigured() && sessionState !== "authenticated") {
+  if (pathname !== "/login" && !publicCentrePage && !demoMode.enabled && isBackendConfigured() && sessionState !== "authenticated") {
     return <div className="session-loading" role="status">Checking your secure Manavata session…</div>;
   }
   if (pathname === "/login") return <>{children}</>;
@@ -104,7 +105,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     </aside>
     <main className={`app-main ${collapsed ? "collapsed" : ""}`}>
       <header className="topbar"><div className="top-left"><button className="icon-button mobile-menu-button" aria-label="Open navigation" onClick={() => setMobileOpen(true)}><Menu size={19} /></button><span className="crumb">Manavata&nbsp; / &nbsp;<strong>{crumb}</strong></span><div className="top-search"><Search size={14} /><input value={search} onChange={(event) => { setSearch(event.target.value); setSearchOpen(true); }} onFocus={() => setSearchOpen(true)} onKeyDown={(event) => { if (event.key === "Escape") setSearchOpen(false); }} placeholder="Search sections and approved masters" aria-label="Global search" />{searchOpen && search && <div className="search-results">{searchMatches.length ? searchMatches.map((result) => <Link className="search-result" key={`${result.kind}-${result.href}-${result.label}`} href={result.href} onClick={() => { setSearch(""); setSearchOpen(false); }}><strong>{result.label}</strong><span className="small-muted">{result.kind}</span></Link>) : <div className="search-result">No matching sections or master names</div>}</div>}</div></div><div className="top-actions">{sessionState === "authenticated" && <button className="button button-secondary" type="button" onClick={signOut} disabled={signingOut}><LogOut size={14} /><span className="global-date">{signingOut ? "Signing out…" : "Sign out"}</span></button>}<Link className="button button-primary" href="/camps/new"><FilePlus2 size={14} /><span className="global-date">Camp entry</span></Link></div></header>
-      <div className="app-content" onClick={() => { if (searchOpen) setSearchOpen(false); }}><DemoModeBanner />{signOutError && <div className="notice-banner api-disconnected" role="alert">{signOutError}</div>}{children}</div>
+      <div className="app-content" onClick={() => { if (searchOpen) setSearchOpen(false); }}>{!publicCentrePage && <DemoModeBanner />}{signOutError && <div className="notice-banner api-disconnected" role="alert">{signOutError}</div>}{children}</div>
     </main>
   </div>;
 }
